@@ -36,22 +36,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Toggle between Photo and Mascot (Photo is default)
   function setCardView(view) {
+    if (!portraitView || !mascotView) return;
     if (view === 'photo') {
       portraitView.classList.add('active');
       mascotView.classList.remove('active');
-      togglePhoto.classList.add('active');
-      toggleMascot.classList.remove('active');
+      if (togglePhoto) togglePhoto.classList.add('active');
+      if (toggleMascot) toggleMascot.classList.remove('active');
     } else {
       mascotView.classList.add('active');
       portraitView.classList.remove('active');
-      toggleMascot.classList.add('active');
-      togglePhoto.classList.remove('active');
+      if (toggleMascot) toggleMascot.classList.add('active');
+      if (togglePhoto) togglePhoto.classList.remove('active');
     }
   }
 
   if (cardToggleBtn) {
     cardToggleBtn.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (!portraitView) return;
       const isPhoto = portraitView.classList.contains('active');
       setCardView(isPhoto ? 'mascot' : 'photo');
     });
@@ -59,7 +61,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (hangingCard) {
     hangingCard.addEventListener('click', (e) => {
-      if (e.target.closest('#cardToggleBtn')) return;
+      if (e.target.closest('#cardToggleBtn') || !portraitView) return;
       const isPhoto = portraitView.classList.contains('active');
       setCardView(isPhoto ? 'mascot' : 'photo');
     });
@@ -74,12 +76,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (mobileToggle && navMenu) {
     mobileToggle.addEventListener('click', () => {
-      navMenu.classList.toggle('open');
+      const isOpen = navMenu.classList.toggle('open');
+      mobileToggle.setAttribute('aria-expanded', String(isOpen));
     });
 
     navMenu.querySelectorAll('.nav-link').forEach(link => {
       link.addEventListener('click', () => {
         navMenu.classList.remove('open');
+        mobileToggle.setAttribute('aria-expanded', 'false');
       });
     });
   }
@@ -108,7 +112,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
       }
     });
-  });
+  }, { passive: true });
 
 
   // ------------------------------------------------------------------------
@@ -162,12 +166,13 @@ document.addEventListener('DOMContentLoaded', () => {
   const lightboxCloseBtn = document.getElementById('lightboxCloseBtn');
 
   function openLightbox(fullSrc, title) {
-    if (lightboxImage && fullSrc) {
-      lightboxImage.src = fullSrc;
+    if (!lightboxModal || !lightboxImage || !fullSrc) return;
+    lightboxImage.src = fullSrc;
+    if (lightboxTitle) {
       lightboxTitle.textContent = title || 'Preview';
-      lightboxModal.classList.add('open');
-      document.body.style.overflow = 'hidden';
     }
+    lightboxModal.classList.add('open');
+    document.body.style.overflow = 'hidden';
   }
 
   document.querySelectorAll('.cert-item').forEach(item => {
@@ -230,10 +235,15 @@ document.addEventListener('DOMContentLoaded', () => {
       const textToCopy = btn.dataset.copy;
       if (!textToCopy) return;
 
+      if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
+        showToast('Clipboard unavailable — please copy manually.');
+        return;
+      }
+
       navigator.clipboard.writeText(textToCopy).then(() => {
         showToast(`Copied to clipboard: ${textToCopy}`);
       }).catch(() => {
-        showToast(`Copied: ${textToCopy}`);
+        showToast('Copy failed — please copy manually.');
       });
     });
   });
